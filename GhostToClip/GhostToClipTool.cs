@@ -1,4 +1,5 @@
-﻿using GBX.NET.Engines.Game;
+using GBX.NET.Builders.Engines.Game;
+using GBX.NET.Engines.Game;
 using GbxToolAPI;
 using TmEssentials;
 
@@ -31,10 +32,10 @@ public class GhostToClipTool : ITool, IHasOutput<NodeFile<CGameCtnMediaClip>>, I
 
         foreach (var ghost in ghosts)
         {
-            var ghostTrack = CGameCtnMediaTrack.Create()
+            var ghostTrack = new CGameCtnMediaTrackBuilder()
                 .WithName("Ghost")
                 .WithBlocks(GetGhostBlock(ghost))
-                .ForTMUF()
+                .ForTMF()
                 .Build();
 
             tracks.Add(ghostTrack);
@@ -47,23 +48,24 @@ public class GhostToClipTool : ITool, IHasOutput<NodeFile<CGameCtnMediaClip>>, I
             }
         }
 
-        var cameraBlock = CGameCtnMediaBlockCameraGame.Create()
+        var cameraBlock = new CGameCtnMediaBlockCameraGameBuilder()
             .WithTimeRange(TimeSingle.Zero, longestGhostTime)
             .ForTM2020()
             .WithClipEntId(1)
             .Build();
 
-        var cameraTrack = CGameCtnMediaTrack.Create()
+        var cameraTrack = new CGameCtnMediaTrackBuilder()
             .WithName("Camera")
             .WithBlocks(cameraBlock)
-            .ForTMUF()
+            .ForTMF()
             .Build();
 
         tracks.Add(cameraTrack);
 
-        var clip = CGameCtnMediaClip.Create()
-            .WithTracks(tracks)
-            .ForTMUF()
+        var clip = new CGameCtnMediaClipBuilder()
+            .WithName("Unnamed clip")
+            .WithTracks(tracks.AsEnumerable())
+            .ForTMF()
             .Build();
 
         var firstGhost = ghosts.First();
@@ -78,7 +80,10 @@ public class GhostToClipTool : ITool, IHasOutput<NodeFile<CGameCtnMediaClip>>, I
         var forManiaPlanet = GameVersion.IsManiaPlanet(firstGhost);
         var dir = forManiaPlanet ? "Replays/Clips/GhostToClip" : "Tracks/GhostToClip";
 
-        return new(clip, $"{dir}/{validFileName}", forManiaPlanet);
+        return new(clip, $"{dir}/{validFileName}", forManiaPlanet)
+        {
+            WriteSettings = new() { PackDescVersion = forManiaPlanet ? (byte)3 : (byte)2 }
+        };
     }
 
     private CGameCtnMediaBlock GetGhostBlock(CGameCtnGhost ghost) => Config.Game switch
@@ -95,7 +100,8 @@ public class GhostToClipTool : ITool, IHasOutput<NodeFile<CGameCtnMediaClip>>, I
             throw new InvalidOperationException("Ghost record data is null.");
         }
 
-        return CGameCtnMediaBlockEntity.Create(ghost.RecordData)
+        return new CGameCtnMediaBlockEntityBuilder()
+            .WithRecordData(ghost.RecordData)
             .WithNoticeRecords(Enumerable.Range(0, ghost.RecordData.EntList.Count).ToArray())
             .ForTM2020()
             .WithKeys(new CGameCtnMediaBlockEntity.Key(),
@@ -109,8 +115,9 @@ public class GhostToClipTool : ITool, IHasOutput<NodeFile<CGameCtnMediaClip>>, I
 
     private static CGameCtnMediaBlockGhost GetTrackmaniaGhostBlock(CGameCtnGhost ghost)
     {
-        return CGameCtnMediaBlockGhost.Create(ghost)
-            .ForTMUF()
+        return new CGameCtnMediaBlockGhostBuilder()
+            .WithGhostModel(ghost)
+            .ForTMF()
             .EndingAt(ghost.RaceTime.GetValueOrDefault(TimeInt32.FromSeconds(3)) + TimeInt32.FromSeconds(3))
             .Build();
     }
