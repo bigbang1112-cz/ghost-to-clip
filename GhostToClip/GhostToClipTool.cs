@@ -28,8 +28,6 @@ public class GhostToClipTool : ITool, IHasOutput<NodeFile<CGameCtnMediaClip>>, I
     {
         var tracks = new List<CGameCtnMediaTrack>();
 
-        var longestGhostTime = TimeInt32.Zero;
-
         foreach (var ghost in ghosts)
         {
             var ghostTrack = new CGameCtnMediaTrackBuilder()
@@ -39,28 +37,7 @@ public class GhostToClipTool : ITool, IHasOutput<NodeFile<CGameCtnMediaClip>>, I
                 .Build();
 
             tracks.Add(ghostTrack);
-
-            var raceTime = ghost.RaceTime.GetValueOrDefault(TimeInt32.FromSeconds(3));
-
-            if (raceTime > longestGhostTime)
-            {
-                longestGhostTime = raceTime;
-            }
         }
-
-        var cameraBlock = new CGameCtnMediaBlockCameraGameBuilder()
-            .WithTimeRange(TimeSingle.Zero, longestGhostTime)
-            .ForTM2020()
-            .WithClipEntId(1)
-            .Build();
-
-        var cameraTrack = new CGameCtnMediaTrackBuilder()
-            .WithName("Camera")
-            .WithBlocks(cameraBlock)
-            .ForTMF()
-            .Build();
-
-        tracks.Add(cameraTrack);
 
         var clip = new CGameCtnMediaClipBuilder()
             .WithName("Unnamed clip")
